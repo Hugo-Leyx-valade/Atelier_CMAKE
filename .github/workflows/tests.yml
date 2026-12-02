@@ -1,165 +1,85 @@
-From 94911323aca703bbd1ce86bbaaad2802ae814c4e Mon Sep 17 00:00:00 2001
-From: Hugo Leyx-Valade <noreply@example.com>
-Date: Wed, 2 Dec 2026 12:19:46 +0100
-Subject: [PATCH] =?UTF-8?q?Ajouter=20la=20fonction=20car=20et=20le=20pipel?=
- =?UTF-8?q?ine=20de=20tests=20parall=C3=A8les?=
-MIME-Version: 1.0
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
+name: Automatisation des tests
+on: push
 
----
- .github/workflows/tests.yml | 85 +++++++++++++++++++++++++++++++++++++
- CMakeLists.txt              |  3 ++
- include/calculator.h        |  3 +-
- src/lib/calculator.c        |  5 ++-
- src/main.c                  |  6 ++-
- 5 files changed, 99 insertions(+), 3 deletions(-)
- create mode 100644 .github/workflows/tests.yml
+jobs:
+  Compilation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilation et tests CMake
+        run: |
+          mkdir build && cd build
+          cmake ..
+          make
+          make test
 
-diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
-new file mode 100644
-index 0000000..3263c76
---- /dev/null
-+++ b/.github/workflows/tests.yml
-@@ -0,0 +1,85 @@
-+name: Automatisation des tests
-+on: push
-+
-+jobs:
-+  Compilation:
-+    runs-on: ubuntu-latest
-+    steps:
-+      - uses: actions/checkout@v4
-+      - name: Compilation et tests CMake
-+        run: |
-+          mkdir build && cd build
-+          cmake ..
-+          make
-+          make test
-+
-+  Test_Add:
-+    runs-on: ubuntu-latest
-+    needs: Compilation
-+    steps:
-+      - uses: actions/checkout@v4
-+      - name: Test fonction add
-+        run: |
-+          mkdir build && cd build
-+          cmake .. && make
-+          resultat=$(./src/calculator add 10 5)
-+          echo "Résultat : $resultat"
-+          [ "$resultat" = "15.000000" ]
-+
-+  Test_sub:
-+    runs-on: ubuntu-latest
-+    needs: Compilation
-+    steps:
-+      - uses: actions/checkout@v4
-+      - name: Test fonction sub
-+        run: |
-+          mkdir build && cd build
-+          cmake .. && make
-+          resultat=$(./src/calculator sub 10 5)
-+          echo "Résultat : $resultat"
-+          [ "$resultat" = "5.000000" ]
-+
-+  Test_mul:
-+    runs-on: ubuntu-latest
-+    needs: Compilation
-+    steps:
-+      - uses: actions/checkout@v4
-+      - name: Test fonction mul
-+        run: |
-+          mkdir build && cd build
-+          cmake .. && make
-+          resultat=$(./src/calculator mul 10 5)
-+          echo "Résultat : $resultat"
-+          [ "$resultat" = "50.000000" ]
-+
-+  Test_div:
-+    runs-on: ubuntu-latest
-+    needs: Compilation
-+    steps:
-+      - uses: actions/checkout@v4
-+      - name: Test fonction div
-+        run: |
-+          mkdir build && cd build
-+          cmake .. && make
-+          resultat=$(./src/calculator div 10 5)
-+          echo "Résultat : $resultat"
-+          [ "$resultat" = "2.000000" ]
-+
-+  Test_car:
-+    runs-on: ubuntu-latest
-+    needs: Compilation
-+    steps:
-+      - uses: actions/checkout@v4
-+      - name: Test fonction car
-+        run: |
-+          mkdir build && cd build
-+          cmake .. && make
-+          resultat=$(./src/calculator car 5)
-+          echo "Résultat : $resultat"
-+          [ "$resultat" = "25.000000" ]
-+
-+  Deployment:
-+    runs-on: ubuntu-latest
-+    needs: [Test_Add, Test_sub, Test_mul, Test_div, Test_car]
-+    steps:
-+      - run: echo "Déploiement de la solution"
-diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 052859c..b0e733c 100644
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@ -8,3 +8,6 @@ add_test(t1 src/calculator add 2 3)
- add_test(t2 src/calculator sub 3 -2)
- add_test(t3 src/calculator mul 5 5)
- add_test(t4 src/calculator div 1 5)
-+
-+add_test(t5 src/calculator car 5)
-+set_tests_properties(t5 PROPERTIES PASS_REGULAR_EXPRESSION "25.000000")
-diff --git a/include/calculator.h b/include/calculator.h
-index 58966d9..8d59798 100644
---- a/include/calculator.h
-+++ b/include/calculator.h
-@@ -1,4 +1,5 @@
- double _add(double a, double b);
- double _sub(double a, double b);
- double _mul(double a, double b);
--double _div(double a, double b);
-\ No newline at end of file
-+double _div(double a, double b);
-+double _car(double a);
-diff --git a/src/lib/calculator.c b/src/lib/calculator.c
-index acaaec2..2d3a78a 100644
---- a/src/lib/calculator.c
-+++ b/src/lib/calculator.c
-@@ -15,4 +15,7 @@ double _mul(double a, double b) {
- double _div(double a, double b) {
- 	return a/b;
- }
--	
-\ No newline at end of file
-+	
-+double _car(double a) {
-+	return a*a;
-+}
-diff --git a/src/main.c b/src/main.c
-index 870d083..bb8d262 100644
---- a/src/main.c
-+++ b/src/main.c
-@@ -4,7 +4,11 @@
- #include "./../include/calculator.h"
- 
- int main(int argc, char *argv[]){
--	if (argc == 4)
-+	if (argc == 3 && strcmp(argv[1], "car") == 0)
-+	{
-+		printf("%lf", _car(atof(argv[2])));
-+	}
-+	else if (argc == 4)
- 	{
- 	char* op = argv[1];
- 	char* a = argv[2];
--- 
-2.43.0
+  Test_Add:
+    runs-on: ubuntu-latest
+    needs: Compilation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test fonction add
+        run: |
+          mkdir build && cd build
+          cmake .. && make
+          resultat=$(./src/calculator add 10 5)
+          echo "Résultat : $resultat"
+          [ "$resultat" = "15.000000" ]
+
+  Test_sub:
+    runs-on: ubuntu-latest
+    needs: Compilation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test fonction sub
+        run: |
+          mkdir build && cd build
+          cmake .. && make
+          resultat=$(./src/calculator sub 10 5)
+          echo "Résultat : $resultat"
+          [ "$resultat" = "5.000000" ]
+
+  Test_mul:
+    runs-on: ubuntu-latest
+    needs: Compilation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test fonction mul
+        run: |
+          mkdir build && cd build
+          cmake .. && make
+          resultat=$(./src/calculator mul 10 5)
+          echo "Résultat : $resultat"
+          [ "$resultat" = "50.000000" ]
+
+  Test_div:
+    runs-on: ubuntu-latest
+    needs: Compilation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test fonction div
+        run: |
+          mkdir build && cd build
+          cmake .. && make
+          resultat=$(./src/calculator div 10 5)
+          echo "Résultat : $resultat"
+          [ "$resultat" = "2.000000" ]
+
+  Test_car:
+    runs-on: ubuntu-latest
+    needs: Compilation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test fonction car
+        run: |
+          mkdir build && cd build
+          cmake .. && make
+          resultat=$(./src/calculator car 5)
+          echo "Résultat : $resultat"
+          [ "$resultat" = "25.000000" ]
+
+  Deployment:
+    runs-on: ubuntu-latest
+    needs: [Test_Add, Test_sub, Test_mul, Test_div, Test_car]
+    steps:
+      - run: echo "Déploiement de la solution"
